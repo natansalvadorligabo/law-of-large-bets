@@ -26,7 +26,7 @@ npm run dev
 Or grab the source via curl and build:
 
 ```bash
-curl -L https://github.com/natansalvadorligabo/law-of-large-bets/archive/refs/heads/main.tar.gz | tar xz
+curl -L https://github.com/natansalvadorligabo/law-of-large-bets/archive/refs/heads/main.tar.gz | tar -xzf -
 cd law-of-large-bets-main
 npm install
 npm run build
