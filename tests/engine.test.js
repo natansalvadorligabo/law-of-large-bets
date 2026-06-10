@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mulberry32, Simulation, STRATEGIES } from './engine';
+import { mulberry32, Simulation, STRATEGIES } from '../src/engine';
 
 const PARAMS = {
   totalSpins: 1000,

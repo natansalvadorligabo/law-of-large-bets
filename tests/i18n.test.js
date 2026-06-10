@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { STRATEGIES } from './engine';
-import { LANGS, makeI18n, MESSAGES } from './i18n';
+import { STRATEGIES } from '../src/engine';
+import { LANGS, makeI18n, MESSAGES } from '../src/i18n';
 
 describe('message catalogs', () => {
   it('has the same keys in every language', () => {

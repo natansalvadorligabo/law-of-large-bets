@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { makeFormatters } from './format';
+import { makeFormatters } from '../src/format';
 
 // Intl output uses non-breaking spaces in some locales; normalize for assertions.
 const plain = (s) => s.replace(/ | /g, ' ');
