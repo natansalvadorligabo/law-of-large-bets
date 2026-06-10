@@ -1,6 +1,5 @@
-import { fmtInt, fmtMoney, fmtPct } from '../format';
-
-export default function Scoreboard({ sim }) {
+export default function Scoreboard({ sim, i18n }) {
+  const { t: tr, fmtInt, fmtMoney, fmtPct } = i18n;
   const t = sim.totals();
   const winPct = t.bets ? t.wins / t.bets : 0;
   const lossPct = t.bets ? t.losses / t.bets : 0;
@@ -8,24 +7,24 @@ export default function Scoreboard({ sim }) {
   return (
     <div className="scoreboard">
       <div className="stat">
-        <label>rounds (spins)</label>
+        <label>{tr('score.rounds')}</label>
         <strong>{fmtInt(t.spins)}</strong>
-        <span>of {fmtInt(sim.params.totalSpins)} scheduled</span>
+        <span>{tr('score.scheduled', { n: fmtInt(sim.params.totalSpins) })}</span>
       </div>
       <div className="stat">
-        <label>bets won</label>
+        <label>{tr('score.won')}</label>
         <strong>{fmtInt(t.wins)}</strong>
-        <span>{t.bets ? fmtPct(winPct) + ' of all bets' : '—'}</span>
+        <span>{t.bets ? tr('score.ofAll', { p: fmtPct(winPct) }) : '—'}</span>
       </div>
       <div className="stat">
-        <label>bets lost</label>
+        <label>{tr('score.lost')}</label>
         <strong>{fmtInt(t.losses)}</strong>
-        <span>{t.bets ? fmtPct(lossPct) + ' of all bets' : '—'}</span>
+        <span>{t.bets ? tr('score.ofAll', { p: fmtPct(lossPct) }) : '—'}</span>
       </div>
       <div className="stat">
-        <label>casino profit</label>
+        <label>{tr('score.profit')}</label>
         <strong className={t.profit >= 0 ? 'pos-house' : 'neg-house'}>{fmtMoney(t.profit)}</strong>
-        <span>across all strategies</span>
+        <span>{tr('score.across')}</span>
       </div>
     </div>
   );

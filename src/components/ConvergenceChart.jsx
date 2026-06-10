@@ -1,18 +1,14 @@
 import { useEffect, useRef } from 'react';
-import { fmtCompact, fmtPct } from '../format';
 
-export default function ConvergenceChart({ sim, tick }) {
+export default function ConvergenceChart({ sim, tick, i18n }) {
   const ref = useRef(null);
   useEffect(() => {
-    if (ref.current) draw(ref.current, sim);
+    if (ref.current) draw(ref.current, sim, i18n);
   });
 
   return (
     <figure className="chart-block">
-      <figcaption>
-        <b>Fig. 2 — The convergence.</b> The casino's average profit per dollar wagered
-        (logarithmic spin scale). Early chaos surrenders to the mathematical edge.
-      </figcaption>
+      <figcaption>{i18n.t('conv.caption')}</figcaption>
       <div className="chart-wrap conv">
         <canvas ref={ref} />
       </div>
@@ -24,7 +20,8 @@ const SOFT = '#8a8170';
 const RULE = 'rgba(28,24,18,0.12)';
 const X0 = 10; // the running average is only plotted from spin 10 onward
 
-function draw(canvas, sim) {
+function draw(canvas, sim, i18n) {
+  const { t, fmtCompact, fmtPct } = i18n;
   const wrap = canvas.parentElement;
   const W = wrap.clientWidth;
   const H = wrap.clientHeight;
@@ -114,7 +111,7 @@ function draw(canvas, sim) {
   ctx.font = '600 10px "IBM Plex Mono", monospace';
   ctx.textAlign = 'left';
   ctx.fillStyle = '#a93226';
-  ctx.fillText(`theoretical edge ${fmtPct(edge, 2)}`, M.l + pw + 8, y(edge) + 3);
+  ctx.fillText(t('conv.edge', { p: fmtPct(edge, 2) }), M.l + pw + 8, y(edge) + 3);
 
   for (let j = 0; j < players.length; j++) {
     const a = agg[j];
@@ -137,17 +134,10 @@ function draw(canvas, sim) {
     ctx.stroke();
   }
 
-  ctx.font = 'italic 13px Fraunces, serif';
-  ctx.fillStyle = SOFT;
-  ctx.textAlign = 'left';
-  ctx.fillText('in the short run, anything seems possible', M.l + 10, M.t + 18);
-  ctx.textAlign = 'right';
-  ctx.fillText('in the long run, the average obeys the house', M.l + pw - 10, M.t + ph - 10);
-
   if (S < X0) {
     ctx.font = 'italic 15px Fraunces, serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = SOFT;
-    ctx.fillText('the average appears after spin 10', M.l + pw / 2, M.t + ph / 2 - 20);
+    ctx.fillText(t('conv.appears'), M.l + pw / 2, M.t + ph / 2 - 20);
   }
 }

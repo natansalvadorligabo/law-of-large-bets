@@ -1,6 +1,5 @@
-import { fmtInt, fmtMoney, fmtPct } from '../format';
-
-export default function StrategyCards({ sim }) {
+export default function StrategyCards({ sim, i18n }) {
+  const { t, fmtInt, fmtMoney, fmtPct } = i18n;
   if (sim.players.length === 0) return null;
 
   return (
@@ -9,50 +8,48 @@ export default function StrategyCards({ sim }) {
         const profit = -pl.houseProfit;
         const bets = pl.wins + pl.losses;
         return (
-          <article
-            key={pl.def.id}
-            className={`card ${pl.ruinedAt >= 0 ? 'busted' : ''}`}
-            style={{ '--c': pl.def.color }}
-          >
+          <article key={pl.def.id} className="card" style={{ '--c': pl.def.color }}>
             <header>
-              <h3>{pl.def.name}</h3>
-              {pl.ruinedAt >= 0 && <span className="badge">bust · spin {fmtInt(pl.ruinedAt)}</span>}
+              <h3>{t(`strategy.${pl.def.id}.name`)}</h3>
+              {pl.busts > 0 && (
+                <span className="badge">{t('card.busts', { n: fmtInt(pl.busts) })}</span>
+              )}
             </header>
-            <p className="desc">{pl.def.desc}</p>
+            <p className="desc">{t(`strategy.${pl.def.id}.desc`)}</p>
             <dl>
               <div>
-                <dt>bankroll</dt>
+                <dt>{t('card.bankroll')}</dt>
                 <dd className="mono">{fmtMoney(pl.bankroll)}</dd>
               </div>
               <div>
-                <dt>last bet</dt>
+                <dt>{t('card.lastBet')}</dt>
                 <dd className="mono">{fmtMoney(pl.lastBet)}</dd>
               </div>
               <div>
-                <dt>result</dt>
+                <dt>{t('card.result')}</dt>
                 <dd className={`mono ${profit >= 0 ? 'good' : 'bad'}`}>
                   {profit > 0 ? '+' : ''}
                   {fmtMoney(profit)}
                 </dd>
               </div>
               <div>
-                <dt>wins</dt>
+                <dt>{t('card.wins')}</dt>
                 <dd className="mono">
                   {fmtInt(pl.wins)} {bets ? `(${fmtPct(pl.wins / bets)})` : ''}
                 </dd>
               </div>
               <div>
-                <dt>losses</dt>
+                <dt>{t('card.losses')}</dt>
                 <dd className="mono">
                   {fmtInt(pl.losses)} {bets ? `(${fmtPct(pl.losses / bets)})` : ''}
                 </dd>
               </div>
               <div>
-                <dt>worst streak</dt>
-                <dd className="mono">{pl.maxLossStreak} losses</dd>
+                <dt>{t('card.streak')}</dt>
+                <dd className="mono">{t('card.streakVal', { n: pl.maxLossStreak })}</dd>
               </div>
               <div>
-                <dt>current odds</dt>
+                <dt>{t('card.odds')}</dt>
                 <dd className="mono">{fmtPct(pl.effP)}</dd>
               </div>
             </dl>

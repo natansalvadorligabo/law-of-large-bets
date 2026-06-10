@@ -1,18 +1,13 @@
 import { useEffect, useRef } from 'react';
-import { fmtCompact } from '../format';
 
-export default function MainChart({ sim, tick }) {
+export default function MainChart({ sim, tick, i18n }) {
   const ref = useRef(null);
   useEffect(() => {
-    if (ref.current) draw(ref.current, sim);
+    if (ref.current) draw(ref.current, sim, i18n);
   });
 
   return (
     <figure className="chart-block">
-      <figcaption>
-        <b>Fig. 1 — The scoreboard, spin by spin.</b> Each line is the casino's cumulative profit
-        against one strategy. Above the center line, the house wins; below, the player.
-      </figcaption>
       <div className="chart-wrap main">
         <canvas ref={ref} />
       </div>
@@ -24,7 +19,8 @@ const INK = '#1c1812';
 const SOFT = '#8a8170';
 const RULE = 'rgba(28,24,18,0.12)';
 
-function draw(canvas, sim) {
+function draw(canvas, sim, i18n) {
+  const { t, fmtCompact, fmtMoneyCompact, currencySymbol } = i18n;
   const wrap = canvas.parentElement;
   const W = wrap.clientWidth;
   const H = wrap.clientHeight;
@@ -86,9 +82,9 @@ function draw(canvas, sim) {
   ctx.font = '600 10px "IBM Plex Mono", monospace';
   ctx.textAlign = 'left';
   ctx.fillStyle = 'rgba(169,50,38,0.62)';
-  ctx.fillText('THE HOUSE WINS ↑', M.l + 10, M.t + 16);
+  ctx.fillText(t('chart.houseWins'), M.l + 10, M.t + 16);
   ctx.fillStyle = 'rgba(52,105,63,0.7)';
-  ctx.fillText('THE PLAYER WINS ↓', M.l + 10, M.t + ph - 9);
+  ctx.fillText(t('chart.playerWins'), M.l + 10, M.t + ph - 9);
   try {
     ctx.letterSpacing = '0em';
   } catch {
@@ -113,7 +109,7 @@ function draw(canvas, sim) {
   ctx.textAlign = 'right';
   for (const v of [m * 0.94, m * 0.5, -m * 0.5, -m * 0.94]) {
     ctx.fillStyle = SOFT;
-    ctx.fillText('$' + fmtCompact(v), M.l - 8, y(v) + 4);
+    ctx.fillText(fmtMoneyCompact(v), M.l - 8, y(v) + 4);
   }
 
   ctx.strokeStyle = INK;
@@ -123,7 +119,7 @@ function draw(canvas, sim) {
   ctx.lineTo(M.l + pw, y(0));
   ctx.stroke();
   ctx.fillStyle = INK;
-  ctx.fillText('$0', M.l - 8, y(0) + 4);
+  ctx.fillText(currencySymbol + '0', M.l - 8, y(0) + 4);
 
   // theoretical expectation for the flat bettor
   if (S > 0 && sim.honestEdge > 0) {
@@ -141,7 +137,7 @@ function draw(canvas, sim) {
       ctx.textAlign = 'left';
       ctx.fillStyle = 'rgba(28,24,18,0.5)';
       ctx.fillText(
-        'expected (flat bet)',
+        t('chart.expected'),
         x(S * 0.55) + 6,
         y(sim.honestEdge * sim.params.baseBet * S * 0.55) - 7,
       );
@@ -169,12 +165,17 @@ function draw(canvas, sim) {
     ctx.stroke();
   }
 
+  // A player can bust and rebuy many times; decimate the markers so a
+  // bust-prone strategy does not flood the chart.
   ctx.font = 'italic 11px Fraunces, serif';
   ctx.textAlign = 'left';
   for (const pl of players) {
-    if (pl.ruinedAt > 0 && pl.ruinedAt <= S) {
-      const px = x(pl.ruinedAt);
-      const py = y(pl.house[pl.ruinedAt]);
+    const bs = pl.bustSpins;
+    if (bs.length === 0) continue;
+    const stride = Math.max(1, Math.ceil(bs.length / 40));
+    for (let k = 0; k < bs.length; k += stride) {
+      const px = x(bs[k]);
+      const py = y(pl.house[bs[k]]);
       ctx.strokeStyle = pl.def.color;
       ctx.lineWidth = 1.6;
       ctx.beginPath();
@@ -183,8 +184,10 @@ function draw(canvas, sim) {
       ctx.moveTo(px + 4, py - 4);
       ctx.lineTo(px - 4, py + 4);
       ctx.stroke();
-      ctx.fillStyle = pl.def.color;
-      ctx.fillText('bust', px + 7, py - 6);
+      if (k === 0) {
+        ctx.fillStyle = pl.def.color;
+        ctx.fillText(t('chart.bust'), px + 7, py - 6);
+      }
     }
   }
 
@@ -207,7 +210,7 @@ function draw(canvas, sim) {
       ctx.lineTo(M.l + pw + 6, ly);
       ctx.stroke();
       ctx.fillStyle = pl.def.color;
-      ctx.fillText(pl.def.name, M.l + pw + 9, ly + 4);
+      ctx.fillText(t(`strategy.${pl.def.id}.name`), M.l + pw + 9, ly + 4);
     }
   }
 
@@ -216,9 +219,7 @@ function draw(canvas, sim) {
     ctx.textAlign = 'center';
     ctx.fillStyle = SOFT;
     ctx.fillText(
-      players.length === 0
-        ? 'select at least one strategy in the sidebar'
-        : 'press  ▶ spin  to begin',
+      players.length === 0 ? t('chart.select') : t('chart.press'),
       M.l + pw / 2,
       M.t + ph / 2 - 12,
     );

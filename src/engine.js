@@ -14,37 +14,13 @@ const BLACK = [2, 4, 6, 8, 10, 11, 13, 15, 17, 20, 22, 24, 26, 28, 29, 31, 33, 3
 const FIB = [1, 1];
 while (FIB.length < 60) FIB.push(FIB[FIB.length - 1] + FIB[FIB.length - 2]);
 
+// Display names and descriptions live in the i18n catalog, keyed by id.
 export const STRATEGIES = [
-  {
-    id: 'flat',
-    name: 'Flat bet',
-    color: '#2b5d8a',
-    desc: 'Always bets the base amount, no matter what.',
-  },
-  {
-    id: 'martingale',
-    name: 'Martingale',
-    color: '#a93226',
-    desc: 'Doubles the bet after every loss; returns to base after a win.',
-  },
-  {
-    id: 'fibonacci',
-    name: 'Fibonacci',
-    color: '#b07d2b',
-    desc: 'Steps forward in the sequence on a loss, two steps back on a win.',
-  },
-  {
-    id: 'dalembert',
-    name: "D'Alembert",
-    color: '#34693f',
-    desc: 'Adds one unit to the bet on a loss, subtracts one on a win.',
-  },
-  {
-    id: 'percent',
-    name: '% of bankroll',
-    color: '#6b4a8c',
-    desc: 'Always bets 5% of the current bankroll, recalculated every spin.',
-  },
+  { id: 'flat', color: '#2b5d8a' },
+  { id: 'martingale', color: '#a93226' },
+  { id: 'fibonacci', color: '#b07d2b' },
+  { id: 'dalembert', color: '#34693f' },
+  { id: 'percent', color: '#6b4a8c' },
 ];
 
 // All strategies share the same random number u per spin: with rigging at 0%,
@@ -68,7 +44,8 @@ export class Simulation {
       unitLevel: 0,
       lastBet: 0,
       effP: 18 / (36 + params.zeros),
-      ruinedAt: -1,
+      busts: 0,
+      bustSpins: [],
       house: new Float64Array(params.totalSpins + 1),
       edge: new Float64Array(params.totalSpins + 1),
     }));
@@ -136,11 +113,6 @@ export class Simulation {
       if (this.recent.length > 40) this.recent.shift();
 
       for (const pl of this.players) {
-        if (pl.ruinedAt >= 0) {
-          pl.house[i] = pl.houseProfit;
-          pl.edge[i] = pl.staked > 0 ? pl.houseProfit / pl.staked : 0;
-          continue;
-        }
         const p = this.effectiveP(pl);
         pl.effP = p;
         let bet = this.betFor(pl);
@@ -164,9 +136,16 @@ export class Simulation {
           pl.fibIdx++;
           pl.unitLevel++;
         }
+        // With limited credit a broke player goes bust, rebuys the starting
+        // bankroll and keeps playing; the simulation never stops.
         if (!P.infiniteCredit && pl.bankroll < 1) {
-          pl.ruinedAt = i;
-          pl.bankroll = Math.max(0, pl.bankroll);
+          pl.busts++;
+          pl.bustSpins.push(i);
+          // Add to the leftover cents so injected money stays fully accounted.
+          pl.bankroll += P.bankroll;
+          pl.lossStreak = 0;
+          pl.fibIdx = 0;
+          pl.unitLevel = 0;
         }
         pl.house[i] = pl.houseProfit;
         pl.edge[i] = pl.staked > 0 ? pl.houseProfit / pl.staked : 0;

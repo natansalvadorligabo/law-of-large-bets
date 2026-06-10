@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Simulation, STRATEGIES } from './engine';
-import { fmtInt } from './format';
+import { LANGS, makeI18n } from './i18n';
+import { FlagBR, FlagUS } from './components/Flags';
 import Sidebar from './components/Sidebar';
 import Scoreboard from './components/Scoreboard';
 import SpinRibbon from './components/SpinRibbon';
@@ -9,15 +10,9 @@ import MainChart from './components/MainChart';
 import ConvergenceChart from './components/ConvergenceChart';
 import StrategyCards from './components/StrategyCards';
 
-const SPEEDS = [
-  { label: '5 spins/s', v: 5 },
-  { label: '20 spins/s', v: 20 },
-  { label: '60 spins/s', v: 60 },
-  { label: '200 spins/s', v: 200 },
-  { label: '1,000 spins/s', v: 1000 },
-  { label: '5,000 spins/s', v: 5000 },
-  { label: 'turbo', v: Infinity },
-];
+const SPEEDS = [5, 20, 60, 200, 1000, 5000, Infinity];
+
+const FLAGS = { en: FlagUS, pt: FlagBR };
 
 const DEFAULTS = {
   totalSpins: 10000,
@@ -32,18 +27,27 @@ const DEFAULTS = {
 const makeSim = (p) => new Simulation({ ...p, seed: (Math.random() * 2 ** 32) >>> 0 });
 
 export default function App() {
+  const [lang, setLang] = useState(() => localStorage.getItem('lolb-lang') || 'en');
   const [params, setParams] = useState(DEFAULTS);
   const [speedIdx, setSpeedIdx] = useState(2);
   const [running, setRunning] = useState(false);
   const [tick, setTick] = useState(0);
   const simRef = useRef(null);
 
+  const i18n = useMemo(() => makeI18n(lang), [lang]);
+  const { t, fmtInt } = i18n;
+
+  useEffect(() => {
+    localStorage.setItem('lolb-lang', lang);
+    document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en';
+  }, [lang]);
+
   if (!simRef.current) simRef.current = makeSim(params);
 
   function reset() {
     simRef.current = makeSim(params);
     setRunning(false);
-    setTick((t) => t + 1);
+    setTick((x) => x + 1);
   }
 
   // Structural parameters restart the simulation from scratch.
@@ -81,7 +85,7 @@ export default function App() {
       const sim = simRef.current;
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
-      const sp = SPEEDS[speedIdx].v;
+      const sp = SPEEDS[speedIdx];
       let steps;
       if (sp === Infinity) {
         steps = 80000;
@@ -91,7 +95,7 @@ export default function App() {
         acc -= steps;
       }
       if (steps > 0) sim.step(steps);
-      setTick((t) => t + 1);
+      setTick((x) => x + 1);
       if (sim.done) {
         setRunning(false);
         return;
@@ -103,29 +107,20 @@ export default function App() {
   }, [running, speedIdx]);
 
   useEffect(() => {
-    const onResize = () => setTick((t) => t + 1);
+    const onResize = () => setTick((x) => x + 1);
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
   const sim = simRef.current;
+  const speed = SPEEDS[speedIdx];
+  const speedLabel =
+    speed === Infinity ? t('toolbar.turbo') : t('toolbar.spinsPerSec', { n: fmtInt(speed) });
 
   return (
     <div className="app">
-      <header className="masthead">
-        <p className="kicker">An interactive simulation of betting &amp; statistics</p>
-        <h1>
-          The house <em>always</em> wins
-        </h1>
-        <p className="dek">
-          Spin a roulette wheel thousands of times, test the most famous betting strategies, and
-          watch the law of large numbers turn an edge of a few percent into inevitable profit for
-          the casino — especially when the house rigs the odds to keep players hooked.
-        </p>
-      </header>
-
       <div className="layout">
-        <Sidebar params={params} setParams={setParams} />
+        <Sidebar params={params} setParams={setParams} i18n={i18n} />
 
         <main>
           <div className="toolbar">
@@ -133,13 +128,13 @@ export default function App() {
               className="btn primary"
               onClick={() => (sim.done ? reset() : setRunning((r) => !r))}
             >
-              {sim.done ? '↺ new simulation' : running ? '❚❚ pause' : '▶ spin'}
+              {sim.done ? t('toolbar.new') : running ? t('toolbar.pause') : t('toolbar.spin')}
             </button>
             <button className="btn" onClick={reset}>
-              restart
+              {t('toolbar.restart')}
             </button>
             <div className="speed">
-              <label>speed</label>
+              <label>{t('toolbar.speed')}</label>
               <input
                 type="range"
                 min="0"
@@ -148,39 +143,45 @@ export default function App() {
                 value={speedIdx}
                 onChange={(e) => setSpeedIdx(+e.target.value)}
               />
-              <span className="mono">{SPEEDS[speedIdx].label}</span>
+              <span className="mono">{speedLabel}</span>
             </div>
             <div className="progress mono">
-              spin {fmtInt(sim.spin)} of {fmtInt(sim.params.totalSpins)}
+              {t('toolbar.progress', { a: fmtInt(sim.spin), b: fmtInt(sim.params.totalSpins) })}
+            </div>
+            <div className="lang">
+              {LANGS.map((l) => {
+                const Flag = FLAGS[l.id];
+                return (
+                  <button
+                    key={l.id}
+                    className={lang === l.id ? 'on' : ''}
+                    title={l.title}
+                    onClick={() => setLang(l.id)}
+                  >
+                    <Flag /> {l.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          <Scoreboard sim={sim} tick={tick} />
+          <Scoreboard sim={sim} tick={tick} i18n={i18n} />
 
           <div className="live-row">
-            <SpinRibbon sim={sim} tick={tick} />
-            <Gauge sim={sim} tick={tick} />
+            <SpinRibbon sim={sim} tick={tick} i18n={i18n} />
+            <Gauge sim={sim} tick={tick} i18n={i18n} />
           </div>
 
-          <MainChart sim={sim} tick={tick} />
-          <StrategyCards sim={sim} tick={tick} />
+          <MainChart sim={sim} tick={tick} i18n={i18n} />
+          <StrategyCards sim={sim} tick={tick} i18n={i18n} />
 
           <section className="lln">
-            <h2>The law of large numbers</h2>
-            <p>
-              Each individual bet is unpredictable — and that is exactly what keeps the player in
-              the chair. But the average has no imagination: as the spins pile up, the casino's
-              profit per dollar wagered abandons chaos and converges, unhurried and without
-              exception, to the mathematical edge built into the wheel. Chance rules every spin;
-              the house rules the sum.
-            </p>
-            <ConvergenceChart sim={sim} tick={tick} />
+            <h2>{t('lln.title')}</h2>
+            <p>{t('lln.body')}</p>
+            <ConvergenceChart sim={sim} tick={tick} i18n={i18n} />
           </section>
 
-          <footer>
-            An educational simulation. No betting progression beats a negative expectation — in
-            the long run, whoever plays against the house funds the house.
-          </footer>
+          <footer>{t('footer')}</footer>
         </main>
       </div>
     </div>

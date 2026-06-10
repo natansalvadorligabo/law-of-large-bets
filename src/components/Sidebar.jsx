@@ -1,32 +1,46 @@
 import { STRATEGIES } from '../engine';
-import { fmtPct } from '../format';
 
-const SPIN_PRESETS = [1000, 10000, 50000, 200000];
+const SPIN_CHIPS = [1000, 10000, 50000, 100000];
+const MAX_SPINS = 200000;
 
-export default function Sidebar({ params, setParams }) {
+const clampSpins = (v) => Math.min(MAX_SPINS, Math.max(100, Math.round(v || 100)));
+
+export default function Sidebar({ params, setParams, i18n }) {
+  const { t, fmtPct, fmtCompact, currencySymbol } = i18n;
   const set = (patch) => setParams((p) => ({ ...p, ...patch }));
   const edge = params.zeros / (36 + params.zeros);
 
   return (
     <aside className="sidebar">
-      <section>
-        <h2>The simulation</h2>
+      <section className="no-rule">
+        <h2>{t('sb.simulation')}</h2>
         <div className="field">
-          <label>number of spins</label>
-          <div className="presets">
-            {SPIN_PRESETS.map((n) => (
+          <label>{t('sb.spins')}</label>
+          <input
+            type="number"
+            min="100"
+            max={MAX_SPINS}
+            step="100"
+            value={params.totalSpins}
+            onChange={(e) =>
+              set({ totalSpins: Math.min(MAX_SPINS, Math.max(1, Math.round(+e.target.value || 1))) })
+            }
+            onBlur={(e) => set({ totalSpins: clampSpins(+e.target.value) })}
+          />
+          <div className="presets chips">
+            {SPIN_CHIPS.map((n) => (
               <button
                 key={n}
-                className={params.totalSpins === n ? 'on' : ''}
-                onClick={() => set({ totalSpins: n })}
+                disabled={params.totalSpins >= MAX_SPINS}
+                onClick={() => set({ totalSpins: clampSpins(params.totalSpins + n) })}
               >
-                {n / 1000}k
+                +{fmtCompact(n)}
               </button>
             ))}
           </div>
         </div>
         <div className="field">
-          <label>starting bankroll ($)</label>
+          <label>{t('sb.bankroll', { c: currencySymbol })}</label>
           <input
             type="number"
             min="100"
@@ -36,7 +50,7 @@ export default function Sidebar({ params, setParams }) {
           />
         </div>
         <div className="field">
-          <label>base bet ($)</label>
+          <label>{t('sb.baseBet', { c: currencySymbol })}</label>
           <input
             type="number"
             min="1"
@@ -48,10 +62,10 @@ export default function Sidebar({ params, setParams }) {
       </section>
 
       <section>
-        <h2>The wheel</h2>
+        <h2>{t('sb.wheel')}</h2>
         <div className="field">
           <label>
-            house zeros <b className="mono">{params.zeros}</b>
+            {t('sb.zeros')} <b className="mono">{params.zeros}</b>
           </label>
           <input
             type="range"
@@ -62,14 +76,12 @@ export default function Sidebar({ params, setParams }) {
             onChange={(e) => set({ zeros: +e.target.value })}
           />
           <p className="hint">
-            {params.zeros === 0
-              ? 'fair wheel: house edge of 0%'
-              : `house edge: ${fmtPct(edge, 2)} per bet`}
+            {params.zeros === 0 ? t('sb.fair') : t('sb.edge', { p: fmtPct(edge, 2) })}
           </p>
         </div>
         <div className="field">
           <label>
-            addiction rigging <b className="mono">{Math.round(params.intensity * 100)}%</b>
+            {t('sb.rig')} <b className="mono">{Math.round(params.intensity * 100)}%</b>
           </label>
           <input
             type="range"
@@ -79,39 +91,34 @@ export default function Sidebar({ params, setParams }) {
             value={params.intensity * 100}
             onChange={(e) => set({ intensity: +e.target.value / 100 })}
           />
-          <p className="hint">
-            Above 0%, the house secretly raises the odds of whoever is losing (the <em>bait</em>)
-            and lowers the odds of whoever is in profit (the <em>squeeze</em>).
-          </p>
+          <p className="hint">{t('sb.rigHint')}</p>
         </div>
       </section>
 
       <section>
-        <h2>The player</h2>
+        <h2>{t('sb.player')}</h2>
         <div className="field">
-          <label>credit</label>
+          <label>{t('sb.credit')}</label>
           <div className="presets">
             <button
               className={!params.infiniteCredit ? 'on' : ''}
               onClick={() => set({ infiniteCredit: false })}
             >
-              limited
+              {t('sb.limited')}
             </button>
             <button
               className={params.infiniteCredit ? 'on' : ''}
               onClick={() => set({ infiniteCredit: true })}
             >
-              infinite
+              {t('sb.infinite')}
             </button>
           </div>
           <p className="hint">
-            {params.infiniteCredit
-              ? 'The bankroll can go negative: the player "borrows" without limit.'
-              : 'Out of money, the player goes bust and stops betting.'}
+            {params.infiniteCredit ? t('sb.creditInfinite') : t('sb.creditLimited')}
           </p>
         </div>
         <div className="field">
-          <label>strategies at the table</label>
+          <label>{t('sb.strategies')}</label>
           <ul className="strategies">
             {STRATEGIES.map((s) => {
               const on = params.active.includes(s.id);
@@ -127,7 +134,7 @@ export default function Sidebar({ params, setParams }) {
                       })
                     }
                   >
-                    <i style={{ background: s.color }} /> {s.name}
+                    <i style={{ background: s.color }} /> {t(`strategy.${s.id}.name`)}
                   </button>
                 </li>
               );
@@ -136,10 +143,7 @@ export default function Sidebar({ params, setParams }) {
         </div>
       </section>
 
-      <p className="note">
-        Changing spins, bankroll, bet, credit or strategies restarts the simulation. Zeros and
-        rigging apply instantly, mid-game.
-      </p>
+      <p className="note">{t('sb.note')}</p>
     </aside>
   );
 }
